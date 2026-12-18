@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashdeck LP-1</title>
-<meta name="claude:search" content="An interactive dash-mounted music player with a wide 5:3 screen, a big jog dial, a back button and four preset buttons, with a portrait phone layout. An album sleeve slides out a spinning vinyl record styled like real colored pressings: splatter, marble, translucent, half-and-half and picture disc. Tabs for now playing, synced lyrics, queue and history, a record crate, two-color themes, a quickscreen and an idle clock, with a demo crate or a Spotify account. Installable as a home-screen or desktop app; similar to a car music controller.">
+<meta name="claude:search" content="An interactive dash-mounted music player with a wide 5:3 screen, a big jog dial, a back button and four preset buttons, with a portrait phone layout. An album sleeve slides out a spinning vinyl record styled like real colored pressings: splatter, marble, translucent, half-and-half and picture disc. Tabs for now playing, synced lyrics, queue and history, a record crate, per-album pressing picker, two-color themes and a quickscreen, with a demo crate or a Spotify account. Installable as a home-screen or desktop app; similar to a car music controller.">
 <meta name="theme-color" content="#111214">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -108,7 +108,9 @@ html.app body{position:fixed;inset:0}
 .alb{margin-top:3px;font:500 14px/1.3 Inter;color:var(--f60);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta{margin-top:6px;font:500 12px/1.3 Inter;color:var(--f60);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tx{display:flex;align-items:center;gap:7px;margin-top:20px}
-.tinfo .tx{justify-content:space-between;margin-top:16px}
+.tinfo .tx{justify-content:center;gap:14px;margin-top:16px}
+.tinfo.c{text-align:center}.tinfo.c .ttl{-webkit-box-pack:center}
+.tlCorner{position:absolute!important;right:8px;top:6px;z-index:3;background:var(--f08)!important}
 .tb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--f60)!important;transition:background .15s,color .15s;flex:none}
 .tall .tb{width:44px;height:44px}
 .tb:hover{background:var(--f08)}
@@ -231,12 +233,6 @@ html.app body{position:fixed;inset:0}
 .tall .qv{font-size:19px}
 .qMid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:140px;text-align:center;font:500 11px/1.4 Inter;color:var(--f60);pointer-events:none;background:var(--bg);border-radius:14px;padding:8px}
 .qMid b{display:block;font:700 15px/1.2 'Space Grotesk',sans-serif;color:var(--fg);margin-bottom:4px}
-.idle{position:absolute;inset:0;z-index:70;background:var(--bg);animation:fade .5s;cursor:pointer}
-.clockZone{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:0 24px}
-.dig{font:700 104px/1 'Space Grotesk',sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.tall .dig{font-size:84px}
-.digS{font:600 15px/1 Inter;color:var(--f60);text-transform:capitalize}
-.iNow{font:500 13px/1.4 Inter;color:var(--f60);max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 
 <style>
@@ -249,6 +245,12 @@ html.app body{position:fixed;inset:0}
 .sheet .setupBody{margin:0;border:0;padding:0;background:none}
 .cols{display:grid;gap:8px 32px}@media (min-width:768px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .steps{list-style:decimal}
+.pRow{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;margin:4px 0;border-radius:12px;border:1px solid var(--line);background:var(--pg);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.pRow.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.pSw{position:relative;width:52px;height:52px;flex:none}
+.pTx{flex:1;min-width:0}.pTx b{display:block;font:600 15px/1.25 Inter;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pTx small{display:block;font:500 12px/1.3 Inter;color:var(--mut)}
+.pEd{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;margin-top:6px}
+.pBig{position:relative;width:150px;height:150px;flex:none;margin-top:14px}
 .setupBody h3{font:700 17px/1.2 'Space Grotesk',sans-serif;margin:0 0 10px}
 .setupBody h3:not(:first-child){margin-top:24px}
 .setupBody label{display:block;font:600 13px/1.2 Inter;margin:14px 0 6px}
@@ -407,9 +409,11 @@ function makeArt(a,pal){
 function paletteFromImage(src){return new Promise(res=>{const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=28;const x=c.getContext('2d');x.drawImage(img,0,0,28,28);const d=x.getImageData(0,0,28,28).data;const B={};for(let i=0;i<d.length;i+=4){const k=(d[i]>>5)+','+(d[i+1]>>5)+','+(d[i+2]>>5);const b=B[k]||(B[k]={n:0,r:0,g:0,b:0});b.n++;b.r+=d[i];b.g+=d[i+1];b.b+=d[i+2]}const cols=Object.values(B).map(b=>({h:rgbHex([b.r/b.n,b.g/b.n,b.b/b.n]),n:b.n})).sort((a,b)=>b.n-a.n);const dom=cols[0].h;const viv=[...cols].sort((a,b)=>vivid(b.h)*Math.sqrt(b.n)-vivid(a.h)*Math.sqrt(a.n))[0].h;const far=[...cols].sort((a,b)=>Math.abs(lum(b.h)-lum(dom))-Math.abs(lum(a.h)-lum(dom)))[0].h;res([dom,viv,far])}catch(e){res(null)}};img.onerror=()=>res(null);img.src=src})}
 
 /* ---------- pressing detection (MusicBrainz) ---------- */
-const CW={red:'#c8102e',oxblood:'#5c0a14',maroon:'#6d1a2a',burgundy:'#7a1f2b',ruby:'#9b111e',pink:'#ff7eb6',rose:'#f4a6b8',magenta:'#d1288c',coral:'#ff7f6b',peach:'#ffb38a',orange:'#ff7a1a',amber:'#ffb000',yellow:'#ffd23f',gold:'#d4a017',mustard:'#c9a227',lime:'#a6e22e',green:'#2e9e4f',emerald:'#0f8a5f',mint:'#98e6c4',seafoam:'#7fd1b9',olive:'#7a7a2a',teal:'#14897f',aqua:'#3fd0d4',turquoise:'#30c5c0',blue:'#1f5fd1',cobalt:'#1f4fff',sapphire:'#1f3fae',navy:'#14213d',sky:'#7cc6fe',purple:'#7b2cbf',violet:'#8f5bd6',lilac:'#c8a2c8',lavender:'#b9a7e6',white:'#f2f0ea',bone:'#e8e0cc',cream:'#efe3c2',beige:'#d9c8a3',milky:'#f4f1ea',silver:'#c0c4c8',grey:'#7d7f82',gray:'#7d7f82',smoke:'#6e6e73',brown:'#6b4226',tan:'#c4a57a',copper:'#b87333',bronze:'#a97142',black:'#141414',clear:'#e8eef0',crystal:'#e8eef0',ice:'#d6f3ff','coke bottle':'#9ed9b5'};
-function parsePressing(text){
+const CW={red:'#c8102e',oxblood:'#5c0a14',maroon:'#6d1a2a',burgundy:'#7a1f2b',ruby:'#9b111e',pink:'#ff7eb6',rose:'#f4a6b8',magenta:'#d1288c',coral:'#ff7f6b',peach:'#ffb38a',orange:'#ff7a1a',amber:'#ffb000',yellow:'#ffd23f',gold:'#d4a017',mustard:'#c9a227',lime:'#a6e22e',green:'#2e9e4f',emerald:'#0f8a5f',mint:'#98e6c4',seafoam:'#7fd1b9',olive:'#7a7a2a',teal:'#14897f',aqua:'#3fd0d4',turquoise:'#30c5c0',blue:'#1f5fd1',cobalt:'#1f4fff',sapphire:'#1f3fae',navy:'#14213d',sky:'#7cc6fe',purple:'#7b2cbf',violet:'#8f5bd6',lilac:'#c8a2c8',lavender:'#b9a7e6',white:'#f2f0ea',bone:'#e8e0cc',cream:'#efe3c2',beige:'#d9c8a3',milky:'#f4f1ea',silver:'#c0c4c8',grey:'#7d7f82',gray:'#7d7f82',smoke:'#6e6e73',brown:'#6b4226',tan:'#c4a57a',copper:'#b87333',bronze:'#a97142',black:'#141414',clear:'#e8eef0',crystal:'#e8eef0',ice:'#d6f3ff','coke bottle':'#b9dcb4','sea glass':'#a8d5c4',seaglass:'#a8d5c4',sage:'#9cb59b',forest:'#2d6a4f',lemon:'#fff176',cherry:'#b3001b',blood:'#7a0010',bubblegum:'#ff8fc7','baby blue':'#a7d3ff','baby pink':'#f7c6d9',electric:'#2a6bff',royal:'#2541b2',ocean:'#1f6f8b',sand:'#d8c3a5',sky:'#7cc6fe',lilac:'#c8a2c8',plum:'#5e2750',wine:'#6b1830',neon:'#c6ff3a',glow:'#c6ff8a',grape:'#6f2da8',tangerine:'#ff8c1a',honey:'#e0a526',ivory:'#f4efe1',pearl:'#ece8df',opal:'#dfe9ec',jade:'#2f9e72',moss:'#5a7d3a',rust:'#a4471b',peach:'#ffb38a',lavender:'#b9a7e6'};
+function parsePressing(text,labelText){
  if(!text)return null;const t=text.toLowerCase();
+ const lab=(labelText||text).replace(/\s+/g,' ').trim().replace(/\b\w/g,c=>c.toUpperCase()).slice(0,34).trim();
+ if(/peppermint|candy ?cane/.test(t))return{variant:'marble',colors:['#f7f4ee','#d62839','#f7f4ee'],alpha:1,label:lab};
  const found=[];for(const k in CW){const m=t.search(new RegExp('\\b'+k+'\\b'));if(m>=0)found.push([m,CW[k]])}
  found.sort((a,b)=>a[0]-b[0]);let cols=[...new Set(found.map(f=>f[1]))];
  const clear=/clear|translucent|transparent|crystal|frost|see.?through|coke bottle|\bice\b|milky/.test(t);
@@ -419,22 +423,41 @@ function parsePressing(text){
  else if(/marbl|swirl|smoke|galaxy|haze|cloud|tie.?dye|ripple|vortex/.test(t)){v='marble';if(clear)alpha=.55}
  else if(cols.length>=2&&/split|half|side ?a|\/|&| and | with /.test(t))v='split';
  else if(clear){v='translucent';alpha=.6}
- else if(cols.length&&!(cols.length===1&&cols[0]==='#141414')){v='translucent';alpha=.94}
+ else if(cols.length&&!(cols.length===1&&cols[0]==='#141414')){v='translucent';alpha=/opaque|solid/.test(t)?1:.94}
  else if(/black/.test(t))v='black';
  if(!v)return null;if(!cols.length)cols=['#e8eef0'];
- return{variant:v,colors:cols,alpha,label:text.replace(/\s+/g,' ').trim().replace(/\b\w/g,c=>c.toUpperCase()).slice(0,30)};
+ return{variant:v,colors:cols,alpha,label:lab};
 }
-async function mbLookup(artist,title,signal){
- const esc=s=>s.replace(/\s*[\(\[].*?[\)\]]/g,'').replace(/["\\]/g,' ').trim();
+const cleanTitle=s=>s.replace(/\s*[\(\[].*?[\)\]]/g,'').replace(/\s+-\s+(deluxe|remaster|expanded).*$/i,'').trim();
+async function mbCandidates(artist,title,signal){
+ const esc=s=>cleanTitle(s).replace(/["\\]/g,' ');
  const q=`release:"${esc(title)}" AND artist:"${esc(artist.split(',')[0])}"`;
- const r=await fetch('https://musicbrainz.org/ws/2/release/?fmt=json&limit=40&query='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});
+ const r=await fetch('https://musicbrainz.org/ws/2/release/?fmt=json&limit=60&query='+encodeURIComponent(q),{signal,headers:{Accept:'application/json'}});
  if(!r.ok)throw new Error('MusicBrainz '+r.status);
- const j=await r.json();let black=null;
- for(const rel of j.releases||[]){if(!(rel.media||[]).some(m=>/vinyl/i.test(m.format||'')))continue;const p=parsePressing(rel.disambiguation||'');if(!p)continue;if(p.variant==='black'){black=black||p;continue}return p}
- return black;
+ const j=await r.json();const out=[];
+ for(const rel of j.releases||[]){if(!(rel.media||[]).some(m=>/vinyl/i.test(m.format||'')))continue;const p=parsePressing(rel.disambiguation||'');if(p)out.push({...p,src:'MusicBrainz',year:(rel.date||'').slice(0,4)})}
+ return out;
 }
-function pressingFor(a,mode,mb,pal){
- const auto=a.pressing||(mb&&mb!=='loading'?mb:null);
+async function dgCandidates(artist,title,token,signal){
+ const q=new URLSearchParams({artist:artist.split(',')[0],release_title:cleanTitle(title),format:'Vinyl',type:'release',per_page:'25',token});
+ const r=await fetch('https://api.discogs.com/database/search?'+q,{signal});
+ if(!r.ok)throw new Error(r.status===401?'Discogs token not accepted':'Discogs '+r.status);
+ const j=await r.json();const res=(j.results||[]).slice(0,25);const out=[];
+ const take=(f,year)=>{const p=parsePressing([f.text,...(f.descriptions||[])].filter(Boolean).join(' '),f.text||null);if(p)out.push({...p,src:'Discogs',year:year||''})};
+ for(const it of res)for(const f of it.formats||[])if(f.text)take(f,it.year);
+ if(!out.length)for(const it of res.slice(0,5)){if(signal&&signal.aborted)break;const d=await fetch(`https://api.discogs.com/releases/${it.id}?token=${encodeURIComponent(token)}`,{signal}).then(x=>x.ok?x.json():null).catch(()=>null);for(const f of (d&&d.formats)||[])if(f.text)take(f,d.year);await new Promise(z=>setTimeout(z,1100))}
+ return out;
+}
+async function findPressings(a,signal){
+ const tok=LS.get('dtok','');
+ const[m,d]=await Promise.allSettled([mbCandidates(a.artist,a.title,signal),tok?dgCandidates(a.artist,a.title,tok,signal):Promise.resolve([])]);
+ const list=[],seen=new Set();for(const p of [...(m.value||[]),...(d.value||[])]){const k=p.label.toLowerCase();if(!seen.has(k)){seen.add(k);list.push(p)}}
+ if(!list.length&&m.status==='rejected'&&d.status!=='fulfilled')throw m.reason;
+ return{list,dgErr:d.status==='rejected'?String(d.reason&&d.reason.message||d.reason):null};
+}
+const bestOf=f=>f&&f.list&&f.list.length?(f.list.find(p=>p.variant!=='black')||f.list[0]):null;
+function pressingFor(a,mode,mb,pal,pick){
+ const auto=pick||a.pressing||(mb&&mb!=='loading'?bestOf(mb):null);
  if(mode==='auto'){
   if(auto)return{...auto,colors:auto.colors||pal,label:'LP • '+auto.label};
   const v=['splatter','marble','translucent','split'][hash(a.id)%4];
@@ -567,19 +590,6 @@ function Scrub({pos,dur,playing,onSeek,h}){
   <span className="tm">-${fmt(dur-p)}</span>
  </div>`;
 }
-function IdleClock({mode}){
- const[t,setT]=useState(Date.now());useEffect(()=>{const id=setInterval(()=>setT(Date.now()),1000);return()=>clearInterval(id)},[]);
- const d=new Date(t);
- if(mode!=='analog')return html`<div><div className="dig">${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M/i,'')}</div><div className="digS">${d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})}</div></div>`;
- const h=d.getHours()%12,m=d.getMinutes(),s=d.getSeconds();
- const hand=(deg,len,w,o=1)=>{const a=(deg-90)*Math.PI/180;return html`<line x1="110" y1="110" x2=${110+Math.cos(a)*len} y2=${110+Math.sin(a)*len} stroke="currentColor" strokeWidth=${w} strokeLinecap="round" opacity=${o}/>`};
- return html`<svg width="220" height="220" viewBox="0 0 220 220" role="img" aria-label=${'Time '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}>
-  <circle cx="110" cy="110" r="104" fill="none" stroke="currentColor" strokeOpacity=".22" strokeWidth="2"/>
-  ${range(60).map(i=>{const a=i*6*Math.PI/180,big=i%5===0,r1=big?88:95;return html`<line key=${i} x1=${110+Math.sin(a)*r1} y1=${110-Math.cos(a)*r1} x2=${110+Math.sin(a)*99} y2=${110-Math.cos(a)*99} stroke="currentColor" strokeWidth=${big?3:1} opacity=${big?.9:.35}/>`})}
-  ${hand(h*30+m/2,52,7)}${hand(m*6+s/10,78,4)}${hand(s*6,86,1.6,.6)}
-  <circle cx="110" cy="110" r="6" fill="currentColor"/>
- </svg>`;
-}
 function Modal({title,onClose,children}){
  useEffect(()=>{const k=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();onClose()}};addEventListener('keydown',k,true);return()=>removeEventListener('keydown',k,true)},[onClose]);
  return html`<div className="modal" onPointerDown=${e=>{if(e.target===e.currentTarget)onClose()}}>
@@ -640,11 +650,14 @@ function App({boot}){
  const[cache,setCache]=useState(()=>({...DEMO_MAP}));
  const[pals,setPals]=useState({});
  const[mb,setMb]=useState({});
+ const[picks,setPicks]=useState(()=>LS.get('picks',{}));
+ const[pEdit,setPEdit]=useState(null);
+ const[dtok,setDtok]=useState(()=>LS.get('dtok',''));
  const[pb,setPb]=useState(()=>norm({albumId:'d1',track:0,pos:0,playing:false,shuffle:false,repeat:'off',volume:62,device:'Dashdeck demo',cur:null,ctx:null,devId:null,queue:[],...(boot.pb||{}),playing:false}));
  const[view,setView]=useState(VIEWS.includes(boot.view)?boot.view:'now');
  const[drawer,setDrawer]=useState(null);
  const[quick,setQuick]=useState(null);
- const[idle,setIdle]=useState(false);
+ const idle=false;
  const[hud,setHud]=useState(null);
  const[crateSel,setCrateSel]=useState(0);
  const[setSel,setSetSel]=useState(0);
@@ -684,7 +697,7 @@ function App({boot}){
  const palOf=a=>a.palette||pals[a.id]||hashPal(a.id);
  const artOf=a=>a.artUrl||makeArt(a,palOf(a));
  const thumbOf=a=>a.thumbUrl||artOf(a);
- const prOf=a=>pressingFor(a,cfg.vinyl,mb[a.id],palOf(a));
+ const prOf=a=>pressingFor(a,cfg.vinyl,mb[a.id],palOf(a),picks[a.id]);
  const pal=palOf(al),art=artOf(al),pr=prOf(al);
  const tr=al.tracks&&al.tracks[pb.track];
  const cur=live?(pb.cur||{title:'Nothing playing',artist:'Start Spotify on any device',ms:0}):{title:tr?tr.title:'—',artist:al.artist,ms:tr?tr.ms:0};
@@ -750,6 +763,10 @@ function App({boot}){
  const pickColor=(which,val)=>setCfg({theme:'custom',bg:which==='bg'?val:bg,fg:which==='fg'?val:fg});
  const openSetup=()=>{if(lay.fit)setSetupModal(true);else{setSetupOpen(true);setTimeout(()=>{const el=document.getElementById('setup');el&&el.scrollIntoView({behavior:'smooth',block:'start'})},60)}};
  const switchSource=s=>{if(s==='live'&&!LS.get('tok')){setAuthMsg('Connect Spotify first: paste your Client ID and press Connect.');openSetup();return}LS.set('source',s);setSource(s);setDrawer(null);setView('now')};
+ const PSTYLES=[['translucent','Color'],['marble','Marble'],['splatter','Splatter'],['split','Half & half'],['picture','Picture'],['black','Black']];
+ const openPress=a=>{if(!a)return;const p=prOf(a);const c=[...(p.colors||[]),...palOf(a)].slice(0,3);setPEdit({albumId:a.id,variant:p.variant==='split'||PSTYLES.some(x=>x[0]===p.variant)?p.variant:'translucent',colors:c,alpha:p.alpha??1,name:p.label.replace(/^LP • /,''),text:''});
+  if(a.live&&mb[a.id]===undefined&&!netBlocked)lookupPressings(a)};
+ const savePick=(id,p)=>setPicks(x=>{const n={...x};if(p)n[id]=p;else delete n[id];LS.set('picks',n);return n});
  const openLyEdit=()=>{if(!trackKey)return toast('Play a track first');setLyEdit({key:trackKey,title:cur.title,text:userTxt||''})};
  const QS=[
   {icon:'Shuffle',label:'Shuffle',val:pb.shuffle?'On':'Off',act:()=>ctl.shuffle()},
@@ -762,13 +779,10 @@ function App({boot}){
   {k:'theme',label:'Theme preset',val:themeName,act:cycleTheme},
   {k:'bg',label:'Background',color:bg,val:bg.toUpperCase(),act:()=>bgPick.current&&bgPick.current.click()},
   {k:'fg',label:'Foreground / accent',color:fg,val:fg.toUpperCase(),act:()=>fgPick.current&&fgPick.current.click()},
-  {k:'vinyl',label:'Vinyl pressing',val:VNAME[cfg.vinyl],act:cycleVinyl},
+  {k:'vinyl',label:'Vinyl style (all albums)',val:VNAME[cfg.vinyl],act:cycleVinyl},
+  {k:'pick',label:'Pressing for this album',val:pr.label.replace(/^LP • /,'').slice(0,22),act:()=>openPress(al)},
   {k:'layout',label:'Layout',val:LAYN[cfg.layout],act:()=>{const o=['auto','deck','phone'];setCfg({layout:o[(o.indexOf(cfg.layout)+1)%3]})}},
-  {k:'idleOn',label:'Idle screen',val:cfg.idleOn?'On':'Off',act:()=>setCfg({idleOn:!cfg.idleOn})},
-  {k:'clock',label:'Idle clock',val:cfg.clock==='analog'?'Analog':'Digital',act:()=>setCfg({clock:cfg.clock==='analog'?'digital':'analog'})},
-  {k:'idleSec',label:'Go idle after',val:cfg.idleSec<60?cfg.idleSec+' s':cfg.idleSec/60+' min',act:()=>{const o=[20,60,300];setCfg({idleSec:o[(o.indexOf(cfg.idleSec)+1)%3]})}},
   {k:'awake',label:'Keep screen on',val:cfg.awake?'On':'Off',act:()=>setCfg({awake:!cfg.awake})},
-  {k:'preview',label:'Show idle screen now',val:'Press',act:()=>setIdle(true)},
   {k:'source',label:'Music source',val:live?'Spotify':'Demo crate',act:()=>switchSource(live?'demo':'live')},
   {k:'setup',label:'Spotify, install and help',val:'Open',act:openSetup},
  ];
@@ -785,7 +799,7 @@ function App({boot}){
  /* the handlers the hardware, keys and gestures call */
  const H=useRef({});
  H.current={
-  wake(){lastInput.current=Date.now();if(idle){setIdle(false);return true}return false},
+  wake(){lastInput.current=Date.now();return false},
   spinDial(deg){dialAng.current+=deg;if(knurl.current)knurl.current.style.transform=`rotate(${dialAng.current}deg)`},
   dial(d,fromDrag){if(!fromDrag)H.current.spinDial(d*15);
    if(quick!=null)return setQuick(q=>(q+d+4)%4);
@@ -821,7 +835,6 @@ function App({boot}){
   addEventListener('resize',f);addEventListener('orientationchange',f);vv&&vv.addEventListener('resize',f);mq.addEventListener&&mq.addEventListener('change',f);document.addEventListener('visibilitychange',f);
   return()=>{ts.forEach(clearTimeout);removeEventListener('resize',f);removeEventListener('orientationchange',f);vv&&vv.removeEventListener('resize',f);mq.removeEventListener&&mq.removeEventListener('change',f);document.removeEventListener('visibilitychange',f)}},[cfg.layout,desk.inApp]);
  useEffect(()=>{document.documentElement.classList.toggle('app',lay.fit);const h=document.getElementById('pageHead');if(h)h.style.display=lay.fit?'none':''},[lay.fit]);
- useEffect(()=>{const id=setInterval(()=>{const c=cfgRef.current,s=stRef.current;if(c.idleOn&&!s.idle&&s.quick==null&&Date.now()-lastInput.current>c.idleSec*1000)setIdle(true)},2000);return()=>clearInterval(id)},[]);
  useEffect(()=>{if(pb.playing){setOut(true);return}const t=setTimeout(()=>setOut(false),900);return()=>clearTimeout(t)},[pb.playing]);
  useEffect(()=>{if(!pb.playing)return;let last=performance.now();const id=setInterval(()=>{const t=performance.now(),dt=t-last;last=t;setPb(p=>{if(!p.playing)return p;if(live){const d=p.cur&&p.cur.ms;return{...p,pos:d?Math.min(d,p.pos+dt):p.pos}}const a=cacheRef.current[p.albumId];const x=a&&a.tracks&&a.tracks[p.track];if(!x)return p;const pos=p.pos+dt;return pos<x.ms?{...p,pos}:pNext(p,cacheRef.current,true)})},500);return()=>clearInterval(id)},[pb.playing,live]);
  const histKey=!live&&pb.playing?pb.albumId+':'+pb.track:null;
@@ -879,11 +892,12 @@ function App({boot}){
  useEffect(()=>{for(const a of [al,crateAl,drawerAl])if(a&&a.artUrl&&!pals[a.id]&&!palReq.current.has(a.id)){palReq.current.add(a.id);paletteFromImage(a.artUrl).then(p=>p&&setPals(s=>({...s,[a.id]:p})))}},[al.id,crateAl&&crateAl.id,drawerAl&&drawerAl.id]);
 
  /* pressing lookup for real albums */
+ const lookupPressings=a=>{setMb(m=>({...m,[a.id]:'loading'}));const ac=new AbortController();const to=setTimeout(()=>ac.abort(),15000);
+  findPressings(a,ac.signal).then(f=>{if(f.list.length)LS.set('pl.'+a.id,f);setMb(m=>({...m,[a.id]:f}))}).catch(e=>setMb(m=>({...m,[a.id]:{list:[],err:String(e&&e.message||e)}}))).finally(()=>clearTimeout(to))};
  const mbT=view==='crate'?crateAl:(drawerAl||al);
  useEffect(()=>{const a=mbT;if(!a||a.pressing||!a.live||cfg.vinyl!=='auto'||mb[a.id]!==undefined||netBlocked)return;
-  const c=LS.get('mb.'+a.id,'none');if(c!=='none'){setMb(m=>({...m,[a.id]:c||false}));return}
-  const tm=setTimeout(()=>{setMb(m=>({...m,[a.id]:'loading'}));const ac=new AbortController();const to=setTimeout(()=>ac.abort(),7000);
-   mbLookup(a.artist,a.title,ac.signal).then(p=>{LS.set('mb.'+a.id,p||false);setMb(m=>({...m,[a.id]:p||false}))}).catch(()=>setMb(m=>({...m,[a.id]:false}))).finally(()=>clearTimeout(to))},700);
+  const c=LS.get('pl.'+a.id,null);if(c&&c.list){setMb(m=>({...m,[a.id]:c}));return}
+  const tm=setTimeout(()=>lookupPressings(a),700);
   return()=>clearTimeout(tm)},[mbT&&mbT.id,cfg.vinyl,netBlocked]);
 
  /* keyboard + wheel */
@@ -914,13 +928,13 @@ function App({boot}){
  const P={width:W,height:SH};
  const nSpin=pb.playing&&view==='now'&&!idle;
 
- const transport=html`<div className="tx">
+ const transport=(withList=true)=>html`<div className="tx">
     <button className=${'tb'+(pb.shuffle?' on':'')} onClick=${ctl.shuffle} aria-label="Shuffle" aria-pressed=${pb.shuffle}><${Icon} n="Shuffle" s=${19}/></button>
     <button className="tb" onClick=${ctl.prev} aria-label="Previous"><${Icon} n="SkipBack" s=${22} f/></button>
     <button className="tb play" onClick=${ctl.toggle} aria-label=${pb.playing?'Pause':'Play'}><${Icon} n=${pb.playing?'Pause':'Play'} s=${26} f/></button>
     <button className="tb" onClick=${ctl.next} aria-label="Next"><${Icon} n="SkipForward" s=${22} f/></button>
     <button className=${'tb'+(pb.repeat!=='off'?' on':'')} onClick=${ctl.repeat} aria-label=${'Repeat: '+REP[pb.repeat]}><${Icon} n=${pb.repeat==='track'?'Repeat1':'Repeat'} s=${19}/></button>
-    <button className=${'tb list'+(drawer&&drawer.from==='now'?' on':'')} onClick=${()=>H.current.tracklist()} aria-label="Tracklist"><${Icon} n="ListMusic" s=${19}/></button>
+    ${withList&&html`<button className=${'tb list'+(drawer&&drawer.from==='now'?' on':'')} onClick=${()=>H.current.tracklist()} aria-label="Tracklist"><${Icon} n="ListMusic" s=${19}/></button>`}
    </div>`;
  let nowPanel;
  if(!tall)nowPanel=html`<div className="panel" style=${P}>
@@ -929,16 +943,17 @@ function App({boot}){
    <div className="ttl" style=${{fontSize:tsize(cur.title)}}>${cur.title}</div>
    <div className="art1">${cur.artist}</div>
    <div className="alb">${al.title}${al.year?' · '+al.year:''}</div>
-   ${transport}
+   ${transport(true)}
   </div></div>`;
- else{const V=clamp(SH-(SH<400?200:236),170,330),S=Math.min(236,V-30),D=Math.round(S*.955);const lo=Math.round((W-(S+.62*D))/2),lt=Math.round((W-S)/2);
-  nowPanel=html`<div className="panel" style=${{...P,display:'flex',flexDirection:'column'}}>
-  <div style=${{position:'relative',height:V,flex:'none'}}><${AlbumVisual} album=${al} pr=${pr} art=${art} v=${out?.62:.03} spin=${nSpin} left=${out?lo:lt} top=${Math.round((V-S)/2)} sleeve=${S} disc=${D}/></div>
-  <div className="tinfo">
+ else{const S=clamp(SH-262,150,250),D=Math.round(S*.955),sl=Math.round((W-S)/2);const vOut=clamp((W-12-(sl+S))/D,.18,.62);
+  nowPanel=html`<div className="panel" style=${{...P,display:'flex',flexDirection:'column',justifyContent:'space-evenly'}}>
+  <div style=${{position:'relative',height:S+8,flex:'none'}}><${AlbumVisual} album=${al} pr=${pr} art=${art} v=${out?vOut:.02} spin=${nSpin} left=${sl} top=${4} sleeve=${S} disc=${D}/></div>
+  <button className=${'tb tlCorner'+(drawer&&drawer.from==='now'?' on':'')} onClick=${()=>H.current.tracklist()} aria-label="Tracklist"><${Icon} n="ListMusic" s=${19}/></button>
+  <div className="tinfo c">
    <div className="ttl" style=${{fontSize:tsize(cur.title)}}>${cur.title}</div>
    <div className="art1" style=${{fontSize:16}}>${cur.artist}</div>
-   <div className="meta">${al.title} · ${pr.label}</div>
-   ${transport}
+   <div className="meta"><button onClick=${()=>openPress(al)} style=${{color:'inherit'}}>${al.title} · ${pr.label}</button></div>
+   ${transport(false)}
   </div></div>`}
 
  const lyLines=lyr&&lyr.lines.map((l,i)=>html`<div key=${i} className=${'lyLine'+(lyr.synced&&i<lyIdx?' past':'')+(i===lyIdx?' cur':'')+(i===lyCur?' cursor':'')} onClick=${()=>{if(lyr.synced){ctl.seek(l.t);setLyCur(null)}}}>${l.text||'\u00a0'}</div>`);
@@ -976,7 +991,7 @@ function App({boot}){
    return html`<div key=${a.id} className="ci" style=${{width:cg.SS,height:cg.SS,transform:tf,zIndex:20-Math.abs(off),opacity:sel?1:Math.abs(off)>3?0:.5}} onClick=${()=>sel?openDrawer(a,'crate',0):setCrateSel(i)} role="button" aria-label=${a.title+' by '+a.artist}>
     ${pa?html`<${AlbumVisual} album=${a} pr=${pa} art=${ar} v=${sel?.36:0} spin=${false} left=${0} top=${0} sleeve=${cg.SS} disc=${cg.D}/>`:html`<div className="sleeve" style=${{width:cg.SS,height:cg.SS,backgroundImage:`url(${ar})`}}></div>`}
    </div>`})}
-  ${crateAl&&html`<div className="cap2" style=${{top:cg.top+cg.SS+(tall?28:30)}}><b>${crateAl.title}</b><span>${crateAl.artist}</span><span>${prOf(crateAl).label} · ${crateSel+1}/${lib.length}</span></div>`}
+  ${crateAl&&html`<div className="cap2" style=${{top:cg.top+cg.SS+(tall?28:30)}}><b>${crateAl.title}</b><span>${crateAl.artist}</span><span><button onClick=${()=>openPress(crateAl)} style=${{textDecoration:'underline',textUnderlineOffset:3,color:'inherit'}}>${prOf(crateAl).label}</button> · ${crateSel+1}/${lib.length}</span></div>`}
  </div>`;
 
  const setPanel=html`<div className="panel" style=${P}>
@@ -1009,14 +1024,6 @@ function App({boot}){
   </div>
  </div>`;
 
- const idleEl=idle&&html`<div className="idle" onPointerDown=${()=>H.current.wake()}>
-  ${tall?html`<${AlbumVisual} album=${al} pr=${pr} art=${art} v=${.62} spin=${pb.playing} left=${Math.round((W-(200+.62*190))/2)} top=${Math.round(G.H*.56)} sleeve=${200} disc=${190}/>`
-   :html`<${AlbumVisual} album=${al} pr=${pr} art=${art} v=${.62} spin=${pb.playing} left=${22} top=${125}/>`}
-  <div className="clockZone" style=${tall?{left:0,top:0,width:W,height:G.H*.54}:{left:440,top:0,width:360,height:480}}>
-   <${IdleClock} mode=${cfg.clock}/>
-   <div className="iNow">${pb.playing?'Now playing · ':'Paused · '}${cur.title} — ${cur.artist}</div>
-  </div>
- </div>`;
 
  const navBtn=(v,icon,label)=>html`<button className=${'pill ib'+(view===v?' on':'')} onClick=${()=>go(v)} aria-label=${label} aria-pressed=${view===v}><${Icon} n=${icon} s=${15}/></button>`;
  const screen=html`<div className="screen" role="application" aria-label="Dashdeck screen" style=${{left:G.sx,top:G.sy,width:W,height:G.H}}>
@@ -1026,7 +1033,7 @@ function App({boot}){
     <span className="pill" title="Playing on" style=${tall?{maxWidth:118}:{maxWidth:170}}><${Icon} n="Speaker" s=${14}/><span>${pb.device}</span></span>
    </div>
    <div>
-    ${!tall&&html`<span className="pill" title="Vinyl pressing" style=${{maxWidth:200}}><${Icon} n="Disc3" s=${14}/><span>${pr.label}</span></span>`}
+    ${!tall&&html`<button className="pill" title="Choose the pressing for this album" style=${{maxWidth:200}} onClick=${()=>openPress(al)}><${Icon} n="Disc3" s=${14}/><span>${pr.label}</span></button>`}
     <span className=${'pill'+(tall?' ib':'')} aria-label=${pb.playing?'Playing':'Paused'}><${Icon} n=${pb.playing?'Play':'Pause'} s=${11} f/>${!tall&&html`<span>${pb.playing?'Playing':'Paused'}</span>`}</span>
    </div>
   </div>
@@ -1038,7 +1045,6 @@ function App({boot}){
   ${quick!=null&&html`<div className="quick">${QS.map((q,i)=>html`<button key=${i} className=${'qc q'+i+(i===quick?' sel':'')} onClick=${()=>{setQuick(i);q.act()}}><${Icon} n=${q.icon} s=${26}/><span className="ql">${q.label}</span><span className="qv">${q.val}</span></button>`)}
    <div className="qMid"><b>Quickscreen</b>Turn to pick · press to change · back to close</div></div>`}
   ${hud&&html`<div className="hud" role="status" style=${tall?{top:'auto',bottom:G.scrubH+12}:null}>${hud.k==='vol'?html`<${Icon} n="Volume2" s=${18}/><span className="vb"><i style=${{width:hud.v+'%'}}></i></span><span>${hud.v}</span>`:hud.text}</div>`}
-  ${idleEl}
  </div>`;
 
  const deckWide=html`
@@ -1091,6 +1097,11 @@ function App({boot}){
    ${blockedNote}
   </div>
   <div>
+   <h3>Vinyl pressings</h3>
+   <p className="note" style=${{marginTop:0}}>Tap the pressing name on the deck to pick the version you own. Pressings are listed from MusicBrainz, and from Discogs if you add a free personal token (discogs.com › Settings › Developers › Generate new token). It stays on this device.</p>
+   <label htmlFor="discogsTok">Discogs token (optional)</label>
+   <div className="btnRow" style=${{marginTop:0}}><input id="discogsTok" type="password" value=${dtok} onInput=${e=>setDtok(e.target.value.trim())} placeholder="Paste your Discogs token" autoComplete="off" autoCapitalize="off" spellCheck=${false} style=${{flex:1,minWidth:180}}/>
+    <button className="sb" onClick=${()=>{LS.set('dtok',dtok);Object.keys(localStorage).filter(k=>k.startsWith('dd.pl.')).forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});setMb({});setAuthMsg(dtok?'Discogs token saved. Pressings will be looked up again.':'Discogs token removed.')}}>Save</button></div>
    <h3>Use it as an app</h3>
    <p className="note"><b>Mac, from Claude:</b> ${desk.state==='available'?'install this deck as its own app with a Dock icon.':desk.state==='installed'?'the app is installed on this Mac.':"open this artifact in the Claude desktop app and choose Install as app from its menu. That version runs the demo crate; Spotify needs your own copy."}</p>
    ${desk.api&&!desk.inApp&&desk.state==='available'&&html`<div className="btnRow"><button className="sb primary" onClick=${()=>desk.api.install.request().then(s=>{if(s==='installed')setDesk(x=>({...x,state:'installed'}))}).catch(()=>{})}><${Icon} n="Laptop" s=${16}/>Install as Mac app</button></div>`}
@@ -1115,6 +1126,47 @@ function App({boot}){
   </div>
  </div>`;
 
+ const pAl=pEdit&&(cache[pEdit.albumId]||lib.find(a=>a.id===pEdit.albumId));
+ const pFound=pAl&&mb[pAl.id];const pPick=pAl&&picks[pAl.id];
+ const pDraft=pEdit&&{variant:pEdit.variant,colors:pEdit.colors,alpha:pEdit.variant==='translucent'||pEdit.variant==='marble'?pEdit.alpha:1,label:pEdit.name||STYLE[pEdit.variant]};
+ const pRow=(p,key)=>{const on=pPick&&pPick.label===p.label&&prKey(pPick)===prKey(p);return html`<button key=${key} className=${'pRow'+(on?' on':'')} onClick=${()=>{savePick(pAl.id,{variant:p.variant,colors:p.colors,alpha:p.alpha,label:p.label});setPEdit(x=>({...x,variant:p.variant,colors:[...p.colors,...palOf(pAl)].slice(0,3),alpha:p.alpha??1,name:p.label}))}}>
+   <span className="pSw"><${Disc} album=${pAl} pr=${{...p,colors:p.colors||palOf(pAl)}} art=${artOf(pAl)} size=${52} spin=${false}/></span>
+   <span className="pTx"><b>${p.label}</b><small>${[p.src,p.year].filter(Boolean).join(' · ')||'Pressing'}</small></span>${on?html`<${Icon} n="Check" s=${18}/>`:null}</button>`};
+ const pressSheet=pEdit&&pAl&&html`<${Modal} title=${'Pressing · '+pAl.title} onClose=${()=>setPEdit(null)}>
+  <div className="setupBody cols">
+   <div>
+    <p className="note" style=${{marginTop:0}}>Albums often come in several official colours. Pick the one you own; the deck draws it from the colour description, so it's close rather than a photo.</p>
+    <h3>Found for this album</h3>
+    ${pAl.pressing&&html`${pRow({...pAl.pressing,colors:pAl.pressing.colors||palOf(pAl),src:'Demo album'},'demo')}`}
+    ${!pAl.live?null:(inFrame||netBlocked)?html`<p className="note">Lookups need your own copy of the app (GitHub Pages); they're blocked inside Claude.</p>`
+     :pFound==='loading'||pFound===undefined?html`<p className="note">Searching MusicBrainz${LS.get('dtok','')?' and Discogs':''}…</p>`
+     :html`${(pFound.list||[]).map((p,i)=>pRow(p,'f'+i))}
+      ${!(pFound.list||[]).length&&html`<p className="note">No coloured pressings listed${pFound.err?' ('+pFound.err+')':''}. Describe yours below.</p>`}
+      ${pFound.dgErr&&html`<p className="note">Discogs: ${pFound.dgErr}</p>`}
+      ${!LS.get('dtok','')&&html`<p className="note">Add a Discogs token in Setup to find more limited editions.</p>`}
+      <div className="btnRow"><button className="sb" onClick=${()=>{LS.del('pl.'+pAl.id);lookupPressings(pAl)}}><${Icon} n="RefreshCw" s=${15}/>Search again</button></div>`}
+    ${pPick&&html`<div className="btnRow"><button className="sb" onClick=${()=>{savePick(pAl.id,null);setPEdit(null)}}>Back to automatic</button></div>`}
+   </div>
+   <div>
+    <h3>Describe your copy</h3>
+    <label htmlFor="pText">Colour name from the sleeve or store</label>
+    <div className="btnRow" style=${{marginTop:0}}><input id="pText" value=${pEdit.text} placeholder="e.g. Coke Bottle Clear" onInput=${e=>{const v=e.target.value;const q=parsePressing(v);setPEdit(x=>q?{...x,text:v,variant:q.variant,colors:[...q.colors,...palOf(pAl)].slice(0,3),alpha:q.alpha??1,name:q.label}:{...x,text:v})}} style=${{flex:1,minWidth:180}}/></div>
+    <p className="note">${pEdit.text&&!parsePressing(pEdit.text)?"I don't recognise a colour in that yet. Set it below.":'Recognises colour names, clear, marble, swirl, splatter, half and half, and picture disc.'}</p>
+    <div className="pEd">
+     <div className="pBig"><${Disc} album=${pAl} pr=${pDraft} art=${artOf(pAl)} size=${150} spin=${true}/></div>
+     <div style=${{flex:1,minWidth:0}}>
+      <label>Style</label>
+      <div className="seg">${PSTYLES.map(([k,n])=>html`<button key=${k} className=${pEdit.variant===k?'on':''} onClick=${()=>setPEdit(x=>({...x,variant:k}))}>${n}</button>`)}</div>
+      <label>Colours</label>
+      <div className="btnRow" style=${{marginTop:0}}>${[0,1,2].map(i=>html`<input key=${i} type="color" aria-label=${'Colour '+(i+1)} value=${pEdit.colors[i]||'#888888'} onInput=${e=>{const v=e.target.value;setPEdit(x=>{const c=[...x.colors];c[i]=v;return{...x,colors:c}})}} style=${{width:56,height:44,padding:2,minHeight:0}}/>`)}</div>
+      ${(pEdit.variant==='translucent'||pEdit.variant==='marble')&&html`<label htmlFor="pAlpha">Clear ↔ solid</label><input id="pAlpha" type="range" min="0.3" max="1" step="0.02" value=${pEdit.alpha} onInput=${e=>{const v=+e.target.value;setPEdit(x=>({...x,alpha:v}))}} style=${{padding:0,minHeight:0}}/>`}
+      <label htmlFor="pName">Name</label>
+      <input id="pName" value=${pEdit.name} onInput=${e=>{const v=e.target.value;setPEdit(x=>({...x,name:v}))}} placeholder="e.g. Coke Bottle Clear"/>
+     </div>
+    </div>
+    <div className="btnRow"><button className="sb primary" onClick=${()=>{savePick(pAl.id,{...pDraft,label:(pEdit.name||STYLE[pEdit.variant]).slice(0,34)});setPEdit(null)}}>Use this pressing</button></div>
+   </div>
+  </div></${Modal}>`;
  const lyEditor=lyEdit&&html`<${Modal} title=${'Lyrics · '+lyEdit.title} onClose=${()=>setLyEdit(null)}>
   <div className="setupBody">
    <p className="note" style=${{marginTop:0}}>Paste lyrics or load an .lrc file. Lines with time tags like <code>[01:23.45]</code> follow the song; plain text shows as a scrolling sheet. They're saved on this device for this track only.</p>
@@ -1135,7 +1187,7 @@ function App({boot}){
   ${desk.inApp&&html`<div className="dragbar"></div>`}
   <div className="fit" style=${{'--padT':desk.inApp?'34px':'0px'}}>${device}</div>
   ${setupModal&&html`<${Modal} title="Spotify, install and help" onClose=${()=>setSetupModal(false)}>${setupBody}</${Modal}>`}
-  ${lyEditor}${codeSheet}
+  ${lyEditor}${codeSheet}${pressSheet}
  </div>`;
  return html`<div>
   <div className="stageWrap">${device}</div>
@@ -1145,7 +1197,7 @@ function App({boot}){
    </button>
    ${setupOpen&&setupBody}
   </section>
-  ${lyEditor}${codeSheet}
+  ${lyEditor}${codeSheet}${pressSheet}
  </div>`;
 }
 
