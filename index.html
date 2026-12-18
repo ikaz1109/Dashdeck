@@ -53,6 +53,7 @@ html.app body{position:fixed;inset:0}
 .engrave{position:absolute;font:600 11px/1 Inter;letter-spacing:.06em;color:#4a4c52;text-shadow:0 1px 0 rgba(255,255,255,.05);pointer-events:none}
 .preset{position:absolute;top:0;height:44px;border:0;border-radius:14px 14px 6px 6px;background:linear-gradient(#3e3f44,#232428 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 #0b0b0c;color:#8f9198;font:700 13px/1 Inter;padding:9px 0 0;cursor:pointer;transition:transform .08s;display:flex;justify-content:center;gap:7px}
 .preset.down{transform:translateY(6px)}
+.preset.flat{border-radius:12px;padding:0;align-items:center}.preset.flat.down{transform:scale(.95)}
 .preset .dot{width:7px;height:7px;border-radius:50%;background:#2c2d31;margin-top:3px;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
 .preset .dot.on{background:var(--fg);box-shadow:0 0 8px var(--fg)}
 .glass{position:absolute;border-radius:24px;background:#040404;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 3px 10px rgba(0,0,0,.9)}
@@ -588,12 +589,12 @@ function Modal({title,onClose,children}){
 }
 
 /* ---------- hardware ---------- */
-function Preset({i,H,saved,x,w,h}){
+function Preset({i,H,saved,x,y,w,h}){
  const[down,setDown]=useState(false);const t=useRef(null);
  const pd=e=>{if(e.button===2)return;setDown(true);t.current={f:false,id:setTimeout(()=>{t.current.f=true;H.current.savePreset(i)},550)}};
  const pu=()=>{setDown(false);if(!t.current)return;clearTimeout(t.current.id);if(!t.current.f)H.current.playPreset(i);t.current=null};
  const lv=()=>{if(t.current){clearTimeout(t.current.id);t.current=null}setDown(false)};
- return html`<button className=${'preset'+(down?' down':'')} style=${{left:x,width:w,height:h}} onPointerDown=${pd} onPointerUp=${pu} onPointerLeave=${lv} onPointerCancel=${lv}
+ return html`<button className=${'preset'+(y!=null?' flat':'')+(down?' down':'')} style=${{left:x,top:y||0,width:w,height:h}} onPointerDown=${pd} onPointerUp=${pu} onPointerLeave=${lv} onPointerCancel=${lv}
   onContextMenu=${e=>{e.preventDefault();H.current.savePreset(i)}} onKeyDown=${e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();H.current.playPreset(i)}}}
   aria-label=${'Preset '+(i+1)+(saved?': '+saved.title:', empty')} title=${saved?saved.title+' · hold to replace':'Empty · hold or right-click to save'}>
   ${i+1}<span className=${'dot'+(saved?' on':'')}></span></button>`;
@@ -622,6 +623,7 @@ function computeLayout(cfgLayout,appMode,inApp){
  const tall=cfgLayout==='phone'||(cfgLayout==='auto'&&vw<720&&vh>vw*1.1);
  const fit=tall||appMode||vh<520;
  const aw=vw-sL-sR-(fit?8:24),ah=vh-sT-sB-(inApp?34:0)-(fit?8:150);
+ if(!tall&&fit&&vh<520&&cfgLayout!=='deck'){const s=Math.max(.25,Math.min(aw/1060,ah/512,1.35));return{tall:false,land:true,fit,scale:s,W:1060,H:512}}
  if(!tall){const s=Math.max(.25,Math.min(aw/1180,ah/610,1.35));return{tall:false,fit,scale:s,W:1180,H:610}}
  let s=Math.min(aw/430,1.35),NH=ah/s;if(NH<700){NH=700;s=ah/700}
  return{tall:true,fit,scale:s,W:430,H:Math.floor(NH)};
@@ -671,10 +673,10 @@ function App({boot}){
  const stRef=useRef({});stRef.current={idle,quick};
  const lastInput=useRef(Date.now()),hudT=useRef(0),volT=useRef(0),closeT=useRef(0),pollRef=useRef(null),dialAng=useRef(0),knurl=useRef(null),devRef=useRef(null),bgPick=useRef(null),fgPick=useRef(null),listRef=useRef(null),setRef=useRef(null),qRefA=useRef(null),qRefB=useRef(null),lyBox=useRef(null),lyIn=useRef(null),palReq=useRef(new Set()),snap=useRef({}),lastHist=useRef(null),swipe=useRef(null),swiped=useRef(false),wl=useRef(null);
  let inFrame=false;try{inFrame=window.top!==window}catch(e){inFrame=true}
- const tall=lay.tall;
+ const tall=lay.tall,land=!!lay.land;
 
  /* geometry */
- const G=tall?(()=>{const SH=lay.H-258;return{W:406,H:SH,sx:12,sy:58,statusH:46,scrubH:64,stageH:SH-110}})():{W:800,H:480,sx:52,sy:78,statusH:48,scrubH:77,stageH:355};
+ const G=tall?(()=>{const SH=lay.H-258;return{W:406,H:SH,sx:12,sy:58,statusH:46,scrubH:64,stageH:SH-110}})():land?{W:800,H:480,sx:16,sy:16,statusH:48,scrubH:77,stageH:355}:{W:800,H:480,sx:52,sy:78,statusH:48,scrubH:77,stageH:355};
  const W=G.W,SH=G.stageH;
 
  /* derived */
@@ -703,6 +705,8 @@ function App({boot}){
 
  /* feedback */
  const toast=text=>{clearTimeout(hudT.current);setHud({k:'msg',text});hudT.current=setTimeout(()=>setHud(null),2600)};
+ const volNoted=useRef(false);
+ const volNote=force=>{if(volNoted.current&&!force)return;volNoted.current=true;clearTimeout(hudT.current);setHud({k:'msg',text:`Spotify doesn't let apps change the volume on ${pb.device||'this device'}. Use its own volume buttons. The dial now scrubs through the song.`});hudT.current=setTimeout(()=>setHud(null),5200)};
  const volHud=v=>{clearTimeout(hudT.current);setHud({k:'vol',v});hudT.current=setTimeout(()=>setHud(null),1300)};
 
  /* playback controls */
@@ -716,7 +720,8 @@ function App({boot}){
   next(){if(live){setPb(p=>({...p,pos:0}));L(()=>sp('POST','/me/player/next'))}else setPb(p=>({...pNext(p,cacheRef.current,false),playing:true}))},
   prev(){if(live){setPb(p=>({...p,pos:0}));L(()=>sp('POST','/me/player/previous'))}else setPb(p=>pPrev(p))},
   seek(ms){setPb(p=>({...p,pos:ms}));if(live)L(()=>sp('PUT','/me/player/seek?position_ms='+Math.round(ms)))},
-  vol(v){setPb(p=>({...p,volume:v}));volHud(v);if(live){clearTimeout(volT.current);volT.current=setTimeout(()=>L(()=>sp('PUT','/me/player/volume?volume_percent='+v)),250)}},
+  vol(v){setPb(p=>({...p,volume:v}));volHud(v);if(live){clearTimeout(volT.current);volT.current=setTimeout(()=>sp('PUT','/me/player/volume?volume_percent='+v).then(after).catch(e=>{if(/volume|403/i.test(e.message)){setPb(p=>({...p,canVol:false}));volNote(true)}else toast(e.message)}),250)}},
+  scrub(d){const ms=clamp(pb.pos+d*5000,0,Math.max(0,cur.ms-1000));setPb(p=>({...p,pos:ms}));clearTimeout(hudT.current);setHud({k:'msg',text:fmt(ms)+' / '+fmt(cur.ms)});hudT.current=setTimeout(()=>setHud(null),1200);clearTimeout(volT.current);volT.current=setTimeout(()=>L(()=>sp('PUT','/me/player/seek?position_ms='+Math.round(ms))),350)},
   shuffle(){const s=!pb.shuffle;setPb(p=>live?{...p,shuffle:s}:pShuffle(p,s,cacheRef.current));toast('Shuffle '+(s?'on':'off'));if(live)L(()=>sp('PUT','/me/player/shuffle?state='+s))},
   repeat(){const o=['off','context','track'];const r=o[(o.indexOf(pb.repeat)+1)%3];setPb(p=>({...p,repeat:r}));toast('Repeat: '+REP[r]);if(live)L(()=>sp('PUT','/me/player/repeat?state='+r))},
   playAlbum(a,i=0){if(!a)return;if(live){if(!a.uri)return toast('That album has no Spotify link');setPb(p=>({...p,albumId:a.id,track:i,pos:0,playing:true}));L(()=>sp('PUT','/me/player/play'+(dev()?'?'+dev():''),{context_uri:a.uri,offset:{position:i},position_ms:0}))}else setPb(p=>pStart(p,a,i))},
@@ -789,6 +794,7 @@ function App({boot}){
    if(view==='settings')return setSetSel(s=>clamp(s+d,0,rows.length-1));
    if(view==='queue')return setQSel(s=>clamp(s+d,0,Math.max(0,qItems.length-1)));
    if(view==='lyrics'){if(!lyr||!lyr.lines.length)return;return setLyCur(c=>clamp((c??Math.max(0,lyIdx))+d,0,lyr.lines.length-1))}
+   if(live&&pb.canVol===false){if(!volNoted.current)return volNote();return ctl.scrub(d)}
    ctl.vol(clamp(pb.volume+d*3,0,100))},
   press(){if(quick!=null)return QS[quick].act();
    if(drawer&&!drawer.closing&&drawerAl)return drawerAl.tracks&&ctl.playAlbum(drawerAl,drawer.sel);
@@ -809,7 +815,11 @@ function App({boot}){
  };
 
  /* effects */
- useEffect(()=>{const f=()=>setLay(computeLayout(cfgRef.current.layout,standalone||desk.inApp,desk.inApp));f();addEventListener('resize',f);addEventListener('orientationchange',f);return()=>{removeEventListener('resize',f);removeEventListener('orientationchange',f)}},[cfg.layout,desk.inApp]);
+ useEffect(()=>{let ts=[];const calc=()=>setLay(computeLayout(cfgRef.current.layout,standalone||desk.inApp,desk.inApp));
+  const f=()=>{calc();ts.forEach(clearTimeout);ts=[120,350,800].map(ms=>setTimeout(calc,ms))};f();
+  const mq=matchMedia('(orientation: portrait)'),vv=window.visualViewport;
+  addEventListener('resize',f);addEventListener('orientationchange',f);vv&&vv.addEventListener('resize',f);mq.addEventListener&&mq.addEventListener('change',f);document.addEventListener('visibilitychange',f);
+  return()=>{ts.forEach(clearTimeout);removeEventListener('resize',f);removeEventListener('orientationchange',f);vv&&vv.removeEventListener('resize',f);mq.removeEventListener&&mq.removeEventListener('change',f);document.removeEventListener('visibilitychange',f)}},[cfg.layout,desk.inApp]);
  useEffect(()=>{document.documentElement.classList.toggle('app',lay.fit);const h=document.getElementById('pageHead');if(h)h.style.display=lay.fit?'none':''},[lay.fit]);
  useEffect(()=>{const id=setInterval(()=>{const c=cfgRef.current,s=stRef.current;if(c.idleOn&&!s.idle&&s.quick==null&&Date.now()-lastInput.current>c.idleSec*1000)setIdle(true)},2000);return()=>clearInterval(id)},[]);
  useEffect(()=>{if(pb.playing){setOut(true);return}const t=setTimeout(()=>setOut(false),900);return()=>clearTimeout(t)},[pb.playing]);
@@ -859,7 +869,7 @@ function App({boot}){
     const it=d.item;const a=it.album?toAlbum(it.album):null;
     if(a){setCache(c=>c[a.id]?c:{...c,[a.id]:a});if(!(cacheRef.current[a.id]&&cacheRef.current[a.id].tracks)&&!asked.has(a.id)){asked.add(a.id);loadTracks(a.id)}}
     setPb(p=>{const ca=a&&cacheRef.current[a.id];const idx=ca&&ca.tracks?Math.max(0,ca.tracks.findIndex(t=>t.id===it.id)):Math.max(0,(it.track_number||1)-1);
-     return{...p,albumId:a?a.id:p.albumId,track:idx,pos:d.progress_ms||0,playing:!!d.is_playing,shuffle:!!d.shuffle_state,repeat:d.repeat_state||'off',volume:d.device&&d.device.volume_percent!=null?d.device.volume_percent:p.volume,device:(d.device&&d.device.name)||'Spotify',devId:d.device&&d.device.id,cur:{title:it.name,artist:(it.artists||[]).map(x=>x.name).join(', '),ms:it.duration_ms,id:it.id},ctx:d.context}})
+     return{...p,albumId:a?a.id:p.albumId,track:idx,pos:d.progress_ms||0,playing:!!d.is_playing,shuffle:!!d.shuffle_state,repeat:d.repeat_state||'off',volume:d.device&&d.device.volume_percent!=null?d.device.volume_percent:p.volume,device:(d.device&&d.device.name)||'Spotify',devId:d.device&&d.device.id,canVol:d.device?d.device.supports_volume!==false:p.canVol,cur:{title:it.name,artist:(it.artists||[]).map(x=>x.name).join(', '),ms:it.duration_ms,id:it.id},ctx:d.context}})
    }catch(e){if(alive){setPb(p=>({...p,device:'Offline'}));setAuthMsg(e.message)}}};
   pollRef.current=poll;poll();const id=setInterval(poll,2500);
   return()=>{alive=false;clearInterval(id);pollRef.current=null}},[source]);
@@ -1051,8 +1061,17 @@ function App({boot}){
   <button className="backBtn" style=${{left:34,top:CT+56,width:62,height:62}} onClick=${()=>H.current.back()} aria-label="Back"><${Icon} n="CornerUpLeft" s=${22}/></button>
   <span className="engrave" style=${{left:322,top:CT+76,fontSize:12,letterSpacing:'.14em'}}>DASHDECK</span>
   <span className="engrave" style=${{left:322,top:CT+93,fontSize:10}}>LP-1 · 33⅓</span>`;
+ const deckLand=html`
+  <div className="body" style=${{top:0,width:1060,height:512,borderRadius:36}}></div>
+  <div className="glass" style=${{left:8,top:8,width:816,height:496,borderRadius:18}}></div>
+  ${screen}
+  ${[0,1,2,3].map(i=>html`<${Preset} key=${i} i=${i} H=${H} saved=${presets[i]} x=${844+(i%2)*106} y=${18+Math.floor(i/2)*52} w=${98} h=${44}/>`)}
+  <${Dial} H=${H} knurl=${knurl} x=${861} y=${136} size=${170}/>
+  <button className="backBtn" style=${{left:852,top:412,width:62,height:62}} onClick=${()=>H.current.back()} aria-label="Back"><${Icon} n="CornerUpLeft" s=${22}/></button>
+  <span className="engrave" style=${{left:932,top:432,fontSize:12,letterSpacing:'.14em'}}>DASHDECK</span>
+  <span className="engrave" style=${{left:932,top:449,fontSize:10}}>LP-1 · 33⅓</span>`;
  const device=html`<div className="devWrap" style=${{width:lay.W*lay.scale,height:lay.H*lay.scale}}>
-  <div className=${'dev '+(tall?'tall':'wide')} ref=${devRef} style=${vars} onPointerDownCapture=${onCapture}>${tall?deckTall:deckWide}</div></div>`;
+  <div className=${'dev '+(tall?'tall':'wide')} ref=${devRef} style=${vars} onPointerDownCapture=${onCapture}>${tall?deckTall:land?deckLand:deckWide}</div></div>`;
 
  /* setup (inline on the desk page, a sheet in app or phone layouts) */
  const hasTok=!!LS.get('tok');
@@ -1090,7 +1109,7 @@ function App({boot}){
    <p className="note"><b>Mac, with Spotify:</b> open your hosted copy (or <code>http://127.0.0.1:8888/</code> from the README) in Safari and choose File › Add to Dock, or Install in Chrome.</p>
    <h3>Layout</h3>
    <div className="seg">${['auto','deck','phone'].map(k=>html`<button key=${k} className=${cfg.layout===k?'on':''} onClick=${()=>setCfg({layout:k})}>${LAYN[k]}</button>`)}</div>
-   <p className="note">Auto uses the portrait phone deck on narrow screens and the wide deck everywhere else.</p>
+   <p className="note">Auto follows how you hold the device: the portrait deck when it's upright, a compact wide deck when a phone is sideways, and the full deck on bigger screens.</p>
    <h3>Controls</h3>
    <table className="keys"><tbody>
     <tr><td>Turn the dial</td><td>Wheel over the deck, drag the dial's ring, or <kbd>←</kbd> <kbd>→</kbd></td></tr>

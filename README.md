@@ -36,4 +36,5 @@ The phone layout puts the screen on top and the dial and back button underneath.
 - **Lyrics:** Spotify's Web API doesn't provide lyrics. Add your own per track by pasting them or loading an `.lrc` file from the Lyrics tab. Timed `.lrc` lines highlight as the song plays. Lyrics are stored only on that device.
 - **Queue and history:** in Spotify mode these come from your account. History needs the recently-played permission, so if it says to reconnect, press Connect again.
 - **Pressings:** for your real albums the deck checks MusicBrainz for colored vinyl releases, then falls back to colors taken from the cover.
+- **Volume:** Spotify doesn't let other apps change the volume when an iPhone (and some speakers) is the playing device. Use the device's own buttons; on those devices the dial scrubs through the song instead. Volume works when Spotify plays on a Mac, PC or most Connect speakers.
 - **Offline:** after the first visit the deck opens from its cache, and demo mode works with no connection.
