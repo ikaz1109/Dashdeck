@@ -51,10 +51,11 @@ html.app body{position:fixed;inset:0}
 .body{position:absolute;left:0;border-radius:50px;background:linear-gradient(180deg,#2b2c30,#18191b 55%,#111214);box-shadow:0 46px 70px -24px rgba(0,0,0,.65),inset 0 2px 0 rgba(255,255,255,.07),inset 0 -4px 0 rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.03)}
 .body::before{content:'';position:absolute;inset:0;border-radius:inherit;background-image:var(--noise);opacity:.09;mix-blend-mode:overlay;pointer-events:none}
 .engrave{position:absolute;font:600 11px/1 Inter;letter-spacing:.06em;color:#4a4c52;text-shadow:0 1px 0 rgba(255,255,255,.05);pointer-events:none}
-.preset{position:absolute;top:0;height:44px;border:0;border-radius:14px 14px 6px 6px;background:linear-gradient(#3e3f44,#232428 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 #0b0b0c;color:#8f9198;font:700 13px/1 Inter;padding:9px 0 0;cursor:pointer;transition:transform .08s;display:flex;justify-content:center;gap:7px}
+.preset{position:absolute;top:0;height:44px;border:0;border-radius:14px 14px 6px 6px;background:linear-gradient(#3e3f44,#232428 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 #0b0b0c;color:#8f9198;font:700 13px/1 Inter;padding:9px 0 0;cursor:pointer;transition:transform .08s;display:flex;justify-content:center}
 .preset.down{transform:translateY(6px)}
 .preset.flat{border-radius:12px;padding:0;align-items:center}.preset.flat.down{transform:scale(.95)}
-.preset .dot{width:7px;height:7px;border-radius:50%;background:#2c2d31;margin-top:3px;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
+.preset .dot{position:absolute;right:14px;top:14px;width:7px;height:7px;border-radius:50%;background:#2c2d31;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
+.preset.flat .dot{top:50%;margin-top:-3.5px;right:12px}
 .preset .dot.on{background:var(--fg);box-shadow:0 0 8px var(--fg)}
 .glass{position:absolute;border-radius:24px;background:#040404;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 3px 10px rgba(0,0,0,.9)}
 .screen{position:absolute;overflow:hidden;border-radius:10px;background:var(--bg);color:var(--fg);transition:background .5s,color .5s}
@@ -1043,7 +1044,7 @@ function App({boot}){
  const deckWide=html`
   ${[0,1,2,3].map(i=>html`<${Preset} key=${i} i=${i} H=${H} saved=${presets[i]} x=${88+i*200} w=${128} h=${44}/>`)}
   <div className="body" style=${{top:26,width:1180,height:584}}></div>
-  ${[0,1,2,3].map(i=>html`<span key=${'e'+i} className="engrave" style=${{left:88+i*200+52,top:42}}>${'P'+(i+1)}</span>`)}
+  ${[0,1,2,3].map(i=>html`<span key=${'e'+i} className="engrave" style=${{left:88+i*200,width:128,textAlign:'center',top:42}}>${'P'+(i+1)}</span>`)}
   <div className="glass" style=${{left:38,top:64,width:828,height:508}}></div>
   ${screen}
   <${Dial} H=${H} knurl=${knurl} x=${898} y=${182} size=${236}/>
