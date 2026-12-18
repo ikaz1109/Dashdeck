@@ -623,7 +623,6 @@ function computeLayout(cfgLayout,appMode,inApp){
  const tall=cfgLayout==='phone'||(cfgLayout==='auto'&&vw<720&&vh>vw*1.1);
  const fit=tall||appMode||vh<520;
  const aw=vw-sL-sR-(fit?8:24),ah=vh-sT-sB-(inApp?34:0)-(fit?8:150);
- if(!tall&&fit&&vh<520&&cfgLayout!=='deck'){const s=Math.max(.25,Math.min(aw/1060,ah/512,1.35));return{tall:false,land:true,fit,scale:s,W:1060,H:512}}
  if(!tall){const s=Math.max(.25,Math.min(aw/1180,ah/610,1.35));return{tall:false,fit,scale:s,W:1180,H:610}}
  let s=Math.min(aw/430,1.35),NH=ah/s;if(NH<700){NH=700;s=ah/700}
  return{tall:true,fit,scale:s,W:430,H:Math.floor(NH)};
@@ -673,10 +672,10 @@ function App({boot}){
  const stRef=useRef({});stRef.current={idle,quick};
  const lastInput=useRef(Date.now()),hudT=useRef(0),volT=useRef(0),closeT=useRef(0),pollRef=useRef(null),dialAng=useRef(0),knurl=useRef(null),devRef=useRef(null),bgPick=useRef(null),fgPick=useRef(null),listRef=useRef(null),setRef=useRef(null),qRefA=useRef(null),qRefB=useRef(null),lyBox=useRef(null),lyIn=useRef(null),palReq=useRef(new Set()),snap=useRef({}),lastHist=useRef(null),swipe=useRef(null),swiped=useRef(false),wl=useRef(null);
  let inFrame=false;try{inFrame=window.top!==window}catch(e){inFrame=true}
- const tall=lay.tall,land=!!lay.land;
+ const tall=lay.tall;
 
  /* geometry */
- const G=tall?(()=>{const SH=lay.H-258;return{W:406,H:SH,sx:12,sy:58,statusH:46,scrubH:64,stageH:SH-110}})():land?{W:800,H:480,sx:16,sy:16,statusH:48,scrubH:77,stageH:355}:{W:800,H:480,sx:52,sy:78,statusH:48,scrubH:77,stageH:355};
+ const G=tall?(()=>{const SH=lay.H-258;return{W:406,H:SH,sx:12,sy:58,statusH:46,scrubH:64,stageH:SH-110}})():{W:800,H:480,sx:52,sy:78,statusH:48,scrubH:77,stageH:355};
  const W=G.W,SH=G.stageH;
 
  /* derived */
@@ -1061,17 +1060,8 @@ function App({boot}){
   <button className="backBtn" style=${{left:34,top:CT+56,width:62,height:62}} onClick=${()=>H.current.back()} aria-label="Back"><${Icon} n="CornerUpLeft" s=${22}/></button>
   <span className="engrave" style=${{left:322,top:CT+76,fontSize:12,letterSpacing:'.14em'}}>DASHDECK</span>
   <span className="engrave" style=${{left:322,top:CT+93,fontSize:10}}>LP-1 · 33⅓</span>`;
- const deckLand=html`
-  <div className="body" style=${{top:0,width:1060,height:512,borderRadius:36}}></div>
-  <div className="glass" style=${{left:8,top:8,width:816,height:496,borderRadius:18}}></div>
-  ${screen}
-  ${[0,1,2,3].map(i=>html`<${Preset} key=${i} i=${i} H=${H} saved=${presets[i]} x=${844+(i%2)*106} y=${18+Math.floor(i/2)*52} w=${98} h=${44}/>`)}
-  <${Dial} H=${H} knurl=${knurl} x=${861} y=${136} size=${170}/>
-  <button className="backBtn" style=${{left:852,top:412,width:62,height:62}} onClick=${()=>H.current.back()} aria-label="Back"><${Icon} n="CornerUpLeft" s=${22}/></button>
-  <span className="engrave" style=${{left:932,top:432,fontSize:12,letterSpacing:'.14em'}}>DASHDECK</span>
-  <span className="engrave" style=${{left:932,top:449,fontSize:10}}>LP-1 · 33⅓</span>`;
  const device=html`<div className="devWrap" style=${{width:lay.W*lay.scale,height:lay.H*lay.scale}}>
-  <div className=${'dev '+(tall?'tall':'wide')} ref=${devRef} style=${vars} onPointerDownCapture=${onCapture}>${tall?deckTall:land?deckLand:deckWide}</div></div>`;
+  <div className=${'dev '+(tall?'tall':'wide')} ref=${devRef} style=${vars} onPointerDownCapture=${onCapture}>${tall?deckTall:deckWide}</div></div>`;
 
  /* setup (inline on the desk page, a sheet in app or phone layouts) */
  const hasTok=!!LS.get('tok');
@@ -1109,7 +1099,7 @@ function App({boot}){
    <p className="note"><b>Mac, with Spotify:</b> open your hosted copy (or <code>http://127.0.0.1:8888/</code> from the README) in Safari and choose File › Add to Dock, or Install in Chrome.</p>
    <h3>Layout</h3>
    <div className="seg">${['auto','deck','phone'].map(k=>html`<button key=${k} className=${cfg.layout===k?'on':''} onClick=${()=>setCfg({layout:k})}>${LAYN[k]}</button>`)}</div>
-   <p className="note">Auto follows how you hold the device: the portrait deck when it's upright, a compact wide deck when a phone is sideways, and the full deck on bigger screens.</p>
+   <p className="note">Auto follows how you hold the device: the portrait deck when a phone is upright, and the full wide deck when it's sideways or on a bigger screen. Phone and Deck keep one layout whichever way you turn it.</p>
    <h3>Controls</h3>
    <table className="keys"><tbody>
     <tr><td>Turn the dial</td><td>Wheel over the deck, drag the dial's ring, or <kbd>←</kbd> <kbd>→</kbd></td></tr>
